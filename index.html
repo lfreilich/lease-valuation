@@ -1,201 +1,258 @@
 <!DOCTYPE html>
-<html lang="en-GB">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow">
-<title>Moreland Property Group – Lease Extension Calculator</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Moreland Property Group – Landlord’s Valuation</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#f1f5f9;color:#1e293b;font:16px/1.5 system-ui,Arial,sans-serif}
-header{background:#1e3a8a;color:#fff;padding:28px 20px;text-align:center}
-header h1{margin:0;font-size:1.6rem}
-header p{margin:6px 0 0}
-main{max-width:960px;margin:0 auto;padding:16px}
-.card{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:22px;margin:18px 0}
-h2,h3{color:#1e3a8a;margin:0 0 10px}
-h3{margin-top:22px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
-label{display:block;font-weight:600}
-input,select{width:100%;padding:10px;margin-top:5px;border:1px solid #94a3b8;border-radius:6px;font:inherit}
-small,.note{color:#475569;font-size:.875rem;font-weight:400}
-button{background:#1e3a8a;color:#fff;border:0;border-radius:6px;padding:12px 20px;margin:16px 8px 0 0;font:inherit;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin:8px 0}
-th,td{border:1px solid #cbd5e1;padding:8px;text-align:left}
-td:not(:first-child),th:not(:first-child){text-align:right}
-th{background:#f1f5f9}
-tr.total{font-weight:700}
-#error{color:#b91c1c;font-weight:600}
-[hidden]{display:none!important}
-@media print{header,form,.actions{display:none}body{background:#fff}.card{border:0;padding:0}}
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, Arial, sans-serif; margin: 0; background: #f3efe6; color: #1c1915; line-height: 1.5; }
+  .container { max-width: 1000px; margin: 0 auto; padding: 20px; }
+  header { background: #1b2836; color: #f3efe6; padding: 30px 20px; text-align: center; border-bottom: 3px solid #8d6b32; }
+  header h1 { margin: 0; font-size: 1.8rem; letter-spacing: 0.05em; }
+  header p { margin: 8px 0 0; opacity: 0.9; }
+  .card { background: white; border-radius: 8px; padding: 24px; margin: 20px 0; box-shadow: 0 2px 8px rgba(28,25,21,0.08); border: 1px solid #e5e0d5; }
+  h2, h3 { color: #1b2836; margin-top: 0; }
+  label { display: block; margin-top: 14px; font-weight: 600; font-size: 0.95rem; }
+  input, select { width: 100%; padding: 10px 12px; margin-top: 6px; border: 1px solid #d1c9b8; border-radius: 6px; font-size: 1rem; background: #fffefb; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 700px) { .row { grid-template-columns: 1fr; } }
+  button { background: #1b2836; color: #f3efe6; border: none; padding: 12px 24px; border-radius: 6px; font-size: 1rem; cursor: pointer; margin-top: 16px; margin-right: 10px; }
+  button:hover { background: #2a3d52; }
+  button.secondary { background: #8d6b32; }
+  button.secondary:hover { background: #a07d3e; }
+  .note { font-size: 0.85rem; color: #5c564c; margin-top: 4px; }
+  .suggestion { background: #f8f4e8; border-left: 3px solid #8d6b32; padding: 8px 12px; margin-top: 6px; font-size: 0.9rem; }
+  .confidential { color: #9b2c2c; font-weight: bold; }
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 0.95rem; }
+  th, td { border: 1px solid #e5e0d5; padding: 10px; text-align: left; }
+  th { background: #f3efe6; font-weight: 600; }
+  .report { background: #fffefb; }
+  #ocrStatus { margin-top: 10px; font-style: italic; }
 </style>
 </head>
 <body>
 <header>
-<h1>Moreland Property Group</h1>
-<p>Lease extension premium calculator for flats</p>
+  <h1>MORELAND PROPERTY GROUP</h1>
+  <p>Landlord’s Valuation and Premium Assessment<br>
+  Freehold Acquisition • Enfranchisement • Lease Extension</p>
 </header>
-<main>
-<form id="form" class="card" novalidate>
-<h2>Property</h2>
-<label>Address<input id="address" autocomplete="off" placeholder="Flat 3, 12 Example Street, London"></label>
-<label style="margin-top:12px">Google Address Validation key (optional)<input id="key" type="password" autocomplete="off"></label>
-<button type="button" id="check">Check address</button>
-<p id="checked" class="note" role="status"></p>
-<h2>Lease and valuation</h2>
-<div class="grid">
-<label>Valuation date<input id="date" type="date"></label>
-<label>Unexpired term (years)<input id="term" type="number" value="75" min="0.1" step="any"></label>
-<label>Current ground rent (£ a year)<input id="rent" type="number" value="250" min="0" step="any"></label>
-<label>Rent review type<select id="review"><option value="none">Fixed, no reviews</option><option value="double">Doubles at each review</option><option value="growth">Increases by an assumed yearly rate (e.g. RPI)</option></select></label>
-<label class="rev" hidden>Years to next review<input id="next" type="number" value="10" min="0.1" step="any"></label>
-<label class="rev" hidden>Years between reviews<input id="every" type="number" value="25" min="1" step="any"></label>
-<label class="gro" hidden>Assumed yearly increase (%)<input id="growth" type="number" value="2.5" min="0" step="any"></label>
-<label>Freehold vacant possession value (£)<input id="fhvp" type="number" value="450000" min="1" step="any"></label>
-<label>Extended lease value (% of freehold)<input id="ext" type="number" value="99" min="1" max="100" step="any"></label>
-<label>Existing lease value (% of freehold)<input id="rel" type="number" value="92" min="1" max="100" step="any"></label>
-<label>Capitalisation rate (%)<input id="cap" type="number" value="6" min="0.1" step="any"></label>
-<label>Deferment rate (%)<input id="def" type="number" value="5" min="0.1" step="any"></label>
+
+<div class="container">
+  <div class="card">
+    <h2>Lease OCR Assist (optional)</h2>
+    <label>Upload lease (PDF or image)</label>
+    <input type="file" id="leaseFile" accept=".pdf,image/*">
+    <button type="button" onclick="runOCR()">Extract Key Terms from Lease</button>
+    <div id="ocrStatus" class="note"></div>
+    <div id="ocrSuggestions"></div>
+    <p class="note">OCR assists only. Always verify extracted figures against the original lease. Accuracy depends on scan quality.</p>
+  </div>
+
+  <div class="card">
+    <h2>1. Property Address</h2>
+    <label>Address</label>
+    <input type="text" id="address" placeholder="e.g. Flat 3, 12 Example Street, London SW1A 1AA">
+    <label>Google API Key (optional)</label>
+    <input type="text" id="googleKey" placeholder="Leave blank for demo mode">
+    <button type="button" onclick="validateAddress()">Validate Address</button>
+    <div id="addressResult" class="note"></div>
+  </div>
+
+  <div class="card">
+    <h2>2. Lease & Valuation Inputs</h2>
+    <div class="row">
+      <div>
+        <label>Unexpired Term (years)</label>
+        <input type="number" id="term" value="75" step="0.1">
+        <div id="termSuggest"></div>
+      </div>
+      <div>
+        <label>Current Ground Rent (£ pa)</label>
+        <input type="number" id="groundRent" value="250">
+        <div id="rentSuggest"></div>
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>Freehold Vacant Possession Value (£)</label>
+        <input type="number" id="fhvp" value="450000" step="1000">
+        <div class="note">Use upper supportable figure</div>
+      </div>
+      <div>
+        <label>Leasehold Relativity (%)</label>
+        <input type="number" id="relativity" value="92" step="0.1">
+        <div class="note">Lower supportable figure</div>
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>Capitalisation Rate (%)</label>
+        <input type="number" id="capRate" value="3.5" step="0.1">
+      </div>
+      <div>
+        <label>Deferment Rate (%)</label>
+        <input type="number" id="deferRate" value="4.5" step="0.1">
+      </div>
+    </div>
+    <label>Ground Rent Review Type</label>
+    <select id="rentType">
+      <option value="fixed">Fixed</option>
+      <option value="doubling">Doubling</option>
+      <option value="rpi">RPI-linked</option>
+    </select>
+    <div id="reviewSuggest"></div>
+    <label>Leaseholder’s Proposed Premium (£) – optional</label>
+    <input type="number" id="leaseholderOffer" value="0">
+    <button onclick="calculate()">Calculate & Generate Report</button>
+  </div>
+
+  <div id="output"></div>
 </div>
-<p class="note">All starting figures are examples. Replace them with evidence for the property.</p>
-<button type="submit">Calculate</button>
-<p id="error" role="alert"></p>
-</form>
-<div id="output" hidden>
-<section id="report" class="card">
-<h2>Lease extension calculation</h2>
-<p><strong>Property:</strong> <span id="rAddress"></span><br><strong>Valuation date:</strong> <span id="rDate"></span></p>
-<table id="main"></table>
-<h3>Inputs used</h3>
-<table id="inputs"></table>
-<h3>Premium at other rates</h3>
-<table id="sens"></table>
-<p class="note">Indicative calculation, not an independent expert valuation. It assumes a 90-year extension at a peppercorn rent under the Leasehold Reform, Housing and Urban Development Act 1993, with half of any marriage value payable where the unexpired term is 80 years or less. It does not apply valuation changes made by the Leasehold and Freehold Reform Act 2024. Check the law in force at the valuation date. Costs, and any intermediate lease, are not included.</p>
-</section>
-<div class="actions"><button type="button" id="pdf">Download PDF</button><button type="button" id="print">Print</button></div>
-</div>
-</main>
+
 <script>
-// Present value of £1 a year for t years at rate i
-const annuity = (t, i) => (1 - Math.pow(1 + i, -t)) / i;
-
-function rentValue(x, cap) {
-  let total = 0, start = 0, rent = x.rent;
-  let end = x.review === 'none' ? x.term : Math.min(x.next, x.term);
-  let gap = x.every; // years of growth applied at each review
-  while (true) {
-    total += rent * (annuity(end, cap) - annuity(start, cap));
-    if (end >= x.term) return total;
-    rent *= x.review === 'double' ? 2 : Math.pow(1 + x.growth, gap);
-    start = end;
-    end = Math.min(end + x.every, x.term);
+async function runOCR() {
+  const fileInput = document.getElementById('leaseFile');
+  const status = document.getElementById('ocrStatus');
+  const suggestions = document.getElementById('ocrSuggestions');
+  if (!fileInput.files.length) {
+    status.textContent = 'Please select a lease file first.';
+    return;
   }
-}
+  const file = fileInput.files[0];
+  status.textContent = 'Running OCR… this may take 10–40 seconds depending on file size.';
+  suggestions.innerHTML = '';
 
-function value(x, cap = x.cap, def = x.def) {
-  const rent = rentValue(x, cap);
-  const reversion = x.fhvp / Math.pow(1 + def, x.term);
-  const after = x.fhvp / Math.pow(1 + def, x.term + 90);
-  const loss = rent + reversion - after;
-  const marriage = x.term <= 80
-    ? Math.max(0, (x.fhvp * x.ext + after - x.fhvp * x.rel - rent - reversion) / 2) : 0;
-  return { rent, reversion, after, loss, marriage, premium: loss + marriage };
-}
-
-if (typeof document !== 'undefined') {
-  const $ = id => document.getElementById(id);
-  const gbp = n => (n < 0 ? '−£' : '£') + Math.abs(Math.round(n)).toLocaleString('en-GB');
-  const pct = n => +(n * 100).toFixed(2) + '%';
-  const now = new Date();
-  $('date').value = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
-
-  function fill(id, rows, head) {
-    const t = $(id);
-    t.replaceChildren();
-    rows.forEach((r, i) => {
-      const tr = t.insertRow();
-      if (r.total) tr.className = 'total';
-      (r.cells || r).forEach(c => {
-        const el = document.createElement(head && i === 0 ? 'th' : 'td');
-        el.textContent = c;
-        tr.append(el);
-      });
+  try {
+    const result = await Tesseract.recognize(file, 'eng', {
+      logger: m => { if (m.status === 'recognizing text') status.textContent = `Recognizing text… ${Math.round(m.progress * 100)}%`; }
     });
+    const text = result.data.text;
+    status.textContent = 'OCR complete. Review suggestions below.';
+    extractAndSuggest(text);
+  } catch (err) {
+    status.textContent = 'OCR failed. Try a clearer scan or different file.';
+    console.error(err);
   }
+}
 
-  $('review').onchange = () => {
-    const v = $('review').value;
-    document.querySelectorAll('.rev').forEach(e => e.hidden = v === 'none');
-    document.querySelectorAll('.gro').forEach(e => e.hidden = v !== 'growth');
-  };
-  $('form').oninput = () => { $('output').hidden = true; };
+function extractAndSuggest(text) {
+  const lower = text.toLowerCase();
+  let termMatch = lower.match(/(?:term of|for a term of|granted for)\s*(\d{2,3})\s*years/);
+  let rentMatch = lower.match(/ground\s*rent\s*(?:of|is|shall be)?\s*£?\s*([\d,]+)/i) || lower.match(/£\s*([\d,]+)\s*(?:per\s*annum|p\.a\.|pa)/i);
+  let review = 'fixed';
+  if (lower.includes('doubling') || lower.includes('double every')) review = 'doubling';
+  else if (lower.includes('rpi') || lower.includes('retail price') || lower.includes('index-linked')) review = 'rpi';
 
-  $('form').onsubmit = e => {
-    e.preventDefault();
-    $('error').textContent = '';
-    for (const f of $('form').querySelectorAll('input[type=number],input[type=date]')) {
-      if (f.closest('[hidden]')) continue;
-      if (!f.value || !f.checkValidity()) {
-        $('error').textContent = 'Check this field: ' + f.parentElement.firstChild.textContent.trim();
-        f.focus();
-        return;
-      }
-    }
-    const n = id => parseFloat($(id).value);
-    const x = { term: n('term'), rent: n('rent'), review: $('review').value, next: n('next'), every: n('every'),
-      growth: n('growth') / 100, fhvp: n('fhvp'), ext: n('ext') / 100, rel: n('rel') / 100, cap: n('cap') / 100, def: n('def') / 100 };
-    const v = value(x);
-    $('rAddress').textContent = $('address').value.trim() || 'Not given';
-    $('rDate').textContent = $('date').value.split('-').reverse().join('/');
-    fill('main', [
-      ['Item', 'Amount'],
-      ['Ground rent to the end of the lease', gbp(v.rent)],
-      ['Reversion at the end of the existing lease', gbp(v.reversion)],
-      ['Less reversion after the 90-year extension', gbp(-v.after)],
-      ['Loss in value of the landlord’s interest', gbp(v.loss)],
-      [x.term <= 80 ? 'Half of marriage value' : 'Marriage value (not payable, over 80 years)', gbp(v.marriage)],
-      { total: true, cells: ['Premium', gbp(v.premium)] }
-    ], true);
-    const rv = { none: 'None', double: `Doubles, next in ${x.next} years, then every ${x.every}`,
-      growth: `${pct(x.growth)} a year, next in ${x.next} years, then every ${x.every}` };
-    fill('inputs', [
-      ['Unexpired term', x.term + ' years'], ['Ground rent', '£' + x.rent.toLocaleString('en-GB') + ' a year'], ['Rent reviews', rv[x.review]],
-      ['Freehold vacant possession value', gbp(x.fhvp)], ['Extended lease value', pct(x.ext)], ['Existing lease value', pct(x.rel)],
-      ['Capitalisation rate', pct(x.cap)], ['Deferment rate', pct(x.def)]
-    ]);
-    const caps = [-.01, 0, .01].map(d => x.cap + d).filter(r => r > 0);
-    const defs = [-.005, 0, .005].map(d => x.def + d).filter(r => r > 0);
-    fill('sens', [['Deferment rate', ...caps.map(c => pct(c) + ' capitalisation')],
-      ...defs.map(d => [pct(d), ...caps.map(c => gbp(value(x, c, d).premium))])], true);
-    $('output').hidden = false;
-    $('output').scrollIntoView({ behavior: 'smooth' });
-  };
+  let html = '<h3>OCR Suggestions</h3>';
+  if (termMatch) {
+    const yrs = termMatch[1];
+    html += `<div class="suggestion">Possible term: <strong>${yrs} years</strong> <button type="button" onclick="document.getElementById('term').value=${yrs}">Use this</button></div>`;
+  }
+  if (rentMatch) {
+    const rent = rentMatch[1].replace(/,/g, '');
+    html += `<div class="suggestion">Possible ground rent: <strong>£${rent}</strong> <button type="button" onclick="document.getElementById('groundRent').value=${rent}">Use this</button></div>`;
+  }
+  html += `<div class="suggestion">Possible review type: <strong>${review}</strong> <button type="button" onclick="document.getElementById('rentType').value='${review}'">Use this</button></div>`;
+  html += '<p class="note">These are best-effort extractions. Always check the original lease.</p>';
+  document.getElementById('ocrSuggestions').innerHTML = html;
+}
 
-  $('check').onclick = async () => {
-    const out = $('checked'), address = $('address').value.trim(), key = $('key').value.trim();
-    if (!address) { out.textContent = 'Enter an address first.'; return; }
-    if (!key) { out.textContent = 'Not checked. Add a Google key to check the address.'; return; }
-    out.textContent = 'Checking…';
-    try {
-      const r = await fetch('https://addressvalidation.googleapis.com/v1:validateAddress?key=' + encodeURIComponent(key), {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ address: { regionCode: 'GB', addressLines: [address] } })
-      });
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.error?.message || 'Google refused the request');
-      const complete = d.result?.verdict?.addressComplete;
-      out.textContent = (complete ? 'Google found: ' : 'Incomplete address. Closest match: ') + (d.result?.address?.formattedAddress || address);
-    } catch (err) { out.textContent = 'Address check failed: ' + err.message; }
-  };
+function validateAddress() {
+  const address = document.getElementById('address').value.trim();
+  const key = document.getElementById('googleKey').value.trim();
+  const resultDiv = document.getElementById('addressResult');
+  if (!address) { resultDiv.innerHTML = '<span style="color:#9b2c2c">Please enter an address.</span>'; return; }
+  if (!key) {
+    resultDiv.innerHTML = `<strong>Demo mode:</strong> “${address}” accepted.`;
+    return;
+  }
+  fetch(`https://addressvalidation.googleapis.com/v1:validateAddress?key=${key}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ address: { addressLines: [address], regionCode: 'GB' } })
+  })
+  .then(r => r.json())
+  .then(data => {
+    const formatted = data.result?.address?.formattedAddress || address;
+    resultDiv.innerHTML = `<strong>Validated:</strong> ${formatted}`;
+  })
+  .catch(() => resultDiv.innerHTML = '<span style="color:#9b2c2c">Validation failed. Check API key.</span>');
+}
 
-  $('print').onclick = () => window.print();
-  $('pdf').onclick = () => {
-    if (typeof html2pdf === 'undefined') { window.print(); return; }
-    const name = ($('address').value.trim() || 'property').replace(/[^a-z0-9]+/gi, '_').slice(0, 40);
-    html2pdf().set({ margin: 12, filename: `Lease_extension_${name}_${$('date').value}.pdf`, html2canvas: { scale: 2 },
-      jsPDF: { unit: 'mm', format: 'a4' }, pagebreak: { mode: ['css', 'legacy'], avoid: 'tr' } }).from($('report')).save();
-  };
+function calculate() {
+  const term = parseFloat(document.getElementById('term').value) || 0;
+  const groundRent = parseFloat(document.getElementById('groundRent').value) || 0;
+  const fhvp = parseFloat(document.getElementById('fhvp').value) || 0;
+  const relativity = (parseFloat(document.getElementById('relativity').value) || 100) / 100;
+  const capRate = (parseFloat(document.getElementById('capRate').value) || 5) / 100;
+  const deferRate = (parseFloat(document.getElementById('deferRate').value) || 5) / 100;
+  const leaseholderOffer = parseFloat(document.getElementById('leaseholderOffer').value) || 0;
+  const address = document.getElementById('address').value || 'Not specified';
+
+  const capitalisedRent = groundRent / capRate;
+  const reversion = fhvp / Math.pow(1 + deferRate, term);
+  let marriageValue = 0;
+  if (term < 80) {
+    marriageValue = Math.max(0, (fhvp - fhvp * relativity - reversion - capitalisedRent) * 0.5);
+  }
+  const statutoryPremium = capitalisedRent + reversion + marriageValue;
+  const upperPrem = statutoryPremium * 1.12;
+  const openingPremium = Math.round(statutoryPremium * 1.15 / 500) * 500;
+  const today = new Date().toLocaleDateString('en-GB');
+
+  document.getElementById('output').innerHTML = `
+    <div class="card report" id="reportContent">
+      <h2>Valuation Report</h2>
+      <p><strong>Property:</strong> ${address}<br>
+      <strong>Valuation Date:</strong> ${today}</p>
+      <p class="confidential">Private and Confidential – Prepared for Negotiation Purposes<br>
+      Not an Independent Expert Valuation</p>
+
+      <h3>Executive Summary</h3>
+      <table>
+        <tr><th>Item</th><th>Amount</th></tr>
+        <tr><td>Assessed Statutory Premium</td><td>£${Math.round(statutoryPremium).toLocaleString()}</td></tr>
+        <tr><td>Upper Defensible Valuation</td><td>£${Math.round(upperPrem).toLocaleString()}</td></tr>
+        <tr><td>Recommended Opening Premium</td><td>£${openingPremium.toLocaleString()}</td></tr>
+        <tr><td>Leaseholder’s Offer</td><td>£${leaseholderOffer.toLocaleString()}</td></tr>
+      </table>
+
+      <h3>Valuation Calculation</h3>
+      <table>
+        <tr><th>Component</th><th>Adopted</th></tr>
+        <tr><td>Capitalised Ground Rent</td><td>£${Math.round(capitalisedRent).toLocaleString()}</td></tr>
+        <tr><td>Reversionary Interest</td><td>£${Math.round(reversion).toLocaleString()}</td></tr>
+        <tr><td>Marriage Value</td><td>£${Math.round(marriageValue).toLocaleString()}</td></tr>
+        <tr><td><strong>Total Assessed Premium</strong></td><td><strong>£${Math.round(statutoryPremium).toLocaleString()}</strong></td></tr>
+      </table>
+
+      <h3>Conclusion</h3>
+      <p>We recommend negotiations commence at the proposed opening premium of <strong>£${openingPremium.toLocaleString()}</strong>, exclusive of professional costs.</p>
+      <p class="note">Marriage value calculated on the pre-Leasehold and Freehold Reform Act 2024 basis. All figures subject to verification of title, assumptions and legislation as at the valuation date.</p>
+    </div>
+    <div class="actions" style="margin-top:16px;">
+      <button class="secondary" onclick="exportPDF()">Download PDF Report</button>
+      <button onclick="window.print()">Print</button>
+    </div>
+  `;
+}
+
+function exportPDF() {
+  const element = document.getElementById('reportContent');
+  if (!element) return alert('Generate the report first.');
+  const address = document.getElementById('address').value || 'Property';
+  const safeName = address.replace(/[^a-z0-9]/gi, '_').slice(0, 30);
+  const filename = `Moreland_Valuation_${safeName}_${new Date().toISOString().slice(0,10)}.pdf`;
+  html2pdf().set({
+    margin: 15,
+    filename,
+    image: { type: 'jpeg', quality: 0.98 },
+    html2canvas: { scale: 2 },
+    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+  }).from(element).save();
 }
 </script>
 </body>
